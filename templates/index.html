@@ -1,0 +1,29 @@
+{% extends "base.html" %}  
+  
+{% block content %}  
+<section class="py-20 px-4">  
+    <div class="container mx-auto text-center max-w-4xl">  
+        <h1 class="text-5xl font-bold text-gray-900 mb-6">  
+            Master Any Subject with <span class="text-blue-600">AI-Powered</span> Study Tools  
+        </h1>  
+        <p class="text-xl text-gray-600 mb-8">  
+            Transform your learning with intelligent flashcards, adaptive quizzes, and personalized study plans.   
+            Upload any document and let AI create the perfect study materials for you.  
+        </p>  
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">  
+            {% if current_user %}  
+                <a href="/dashboard" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg text-lg">  
+                    Go to Dashboard  
+                </a>  
+            {% else %}  
+                <a href="/auth/signup" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg text-lg">  
+                    Start Learning Free  
+                </a>  
+                <a href="/auth/login" class="border border-gray-300 hover:border-blue-600 px-8 py-3 rounded-lg text-lg">  
+                    Sign In  
+                </a>  
+            {% endif %}  
+        </div>  
+    </div>  
+</section>  
+{% endblock %}

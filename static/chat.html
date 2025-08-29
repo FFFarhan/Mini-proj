@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chat - TalktoYourNotes</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50">
+    <!-- Sidebar -->
+    <div class="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out" id="sidebar">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-2 rounded-lg">
+                    <i class="fas fa-graduation-cap text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900">TalktoYourNotes</h1>
+                    <span id="testModeBadge" class="bg-yellow-500 text-yellow-900 px-2 py-1 rounded text-xs font-semibold">TEST MODE</span>
+                </div>
+            </div>
+            <button id="closeSidebar" class="lg:hidden text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <nav class="mt-6">
+            <div class="px-4 mb-4">
+                <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">Navigation</p>
+            </div>
+            
+            <a href="/" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-home w-5 h-5 mr-3"></i>
+                <span class="font-medium">Dashboard</span>
+            </a>
+            
+            <a href="/upload" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-upload w-5 h-5 mr-3"></i>
+                <span class="font-medium">Upload Documents</span>
+            </a>
+            
+            <a href="/chat" class="flex items-center px-6 py-3 bg-blue-50 text-blue-600 border-r-2 border-blue-600">
+                <i class="fas fa-comments w-5 h-5 mr-3"></i>
+                <span class="font-medium">AI Chat Assistant</span>
+            </a>
+            
+            <a href="/test-flashcards" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-layer-group w-5 h-5 mr-3"></i>
+                <span class="font-medium">View Flashcards</span>
+            </a>
+            
+            <a href="/quiz" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-question-circle w-5 h-5 mr-3"></i>
+                <span class="font-medium">Take Quiz</span>
+            </a>
+            
+            <a href="/starred" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-star w-5 h-5 mr-3"></i>
+                <span class="font-medium">Starred Messages</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Mobile sidebar overlay -->
+    <div class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden hidden" id="sidebarOverlay"></div>
+
+    <!-- Main content -->
+    <div class="lg:ml-64 min-h-screen">
+        <!-- Top navigation -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center">
+                    <button id="openSidebar" class="lg:hidden text-gray-500 hover:text-gray-700 mr-4">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h2 class="text-2xl font-bold text-gray-900">AI Chat Assistant</h2>
+                </div>
+                <div class="flex items-center space-x-4">
+                </div>
+            </div>
+        </header>
+
+        <!-- Main content area -->
+        <main class="p-6">
+            <div class="max-w-4xl mx-auto">
+                <!-- File Context Indicator -->
+                <div id="fileContext" class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 hidden">
+                    <div class="flex justify-between items-start mb-3">
+                        <h4 class="text-sm font-semibold text-blue-800 flex items-center">
+                            <i class="fas fa-book mr-2"></i>
+                            Available Context
+                        </h4>
+                        <button id="clearFilesBtn" class="text-xs text-red-600 hover:text-red-800 bg-red-50 px-2 py-1 rounded" onclick="clearFiles()">
+                            <i class="fas fa-trash mr-1"></i>Clear All
+                        </button>
+                    </div>
+                    <div id="fileList" class="text-sm text-blue-700"></div>
+                </div>
+
+                <!-- Chat Window -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-6">
+                    <div class="border-b border-gray-200 p-4">
+                        <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                            <i class="fas fa-comments mr-2 text-blue-600"></i>
+                            Chat with AI Assistant
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1">Ask questions about your uploaded documents or any topic</p>
+                    </div>
+                    <div id="chatWindow" class="p-6 h-96 overflow-y-auto bg-gray-50"></div>
+                </div>
+
+                <!-- Chat Input -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4">
+                    <form id="chatForm" class="flex gap-3">
+                        <div class="flex-1 relative">
+                            <input type="text" id="chatInput" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Type your question here..." autocomplete="off">
+                            <button type="button" id="micBtn" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                                <i class="fas fa-microphone text-lg"></i>
+                            </button>
+                        </div>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors duration-200 flex items-center">
+                            <i class="fas fa-paper-plane mr-2"></i>
+                            Send
+                        </button>
+                    </form>
+                    
+                    <!-- TTS Controls -->
+                    <div class="mt-3 flex items-center justify-between text-sm text-gray-600">
+                        <div class="flex items-center space-x-4">
+                            <label class="flex items-center">
+                                <input type="checkbox" id="ttsToggle" class="mr-2" checked>
+                                <span>Auto-speak AI responses</span>
+                            </label>
+                            <button type="button" id="testTtsBtn" class="text-blue-600 hover:text-blue-800 underline">
+                                Test TTS
+                            </button>
+                            <button type="button" id="testAudioBtn" class="text-green-600 hover:text-green-800 underline">
+                                Test Audio
+                            </button>
+                        </div>
+                        <div id="ttsStatus" class="text-xs text-gray-500">
+                            TTS: Ready
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Error Message -->
+                <div id="errorMessage" class="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 hidden"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Get token from localStorage (set after login)
+        function getAuthToken() {
+            return localStorage.getItem('access_token');
+        }
+        
+        // Check if user is authenticated
+        function checkAuth() {
+            const token = getAuthToken();
+            if (!token) {
+                // In test mode, allow chat without authentication
+                console.log("No authentication token found, but continuing in test mode");
+                return true;
+            }
+            return true;
+        }
+        
+        // Text-to-Speech
+        function speak(text) {
+            console.log('🔊 Attempting to speak:', text.substring(0, 50) + '...');
+            
+            // Check if speech synthesis is available
+            if (!window.speechSynthesis) {
+                console.error('🔊 Speech synthesis not supported');
+                return;
+            }
+            
+            const synth = window.speechSynthesis;
+            
+            // Cancel any ongoing speech
+            synth.cancel();
+            
+            // Create utterance
+            const utter = new SpeechSynthesisUtterance(text);
+            
+            // Set properties for better speech
+            utter.rate = 0.9;  // Slightly slower
+            utter.pitch = 1.0; // Normal pitch
+            utter.volume = 1.0; // Full volume
+            
+            // Add event listeners
+            utter.onstart = () => {
+                console.log('🔊 TTS started');
+                // Add visual indicator
+                const speakingIndicator = document.createElement('div');
+                speakingIndicator.id = 'speaking-indicator';
+                speakingIndicator.className = 'fixed bottom-4 right-4 bg-blue-500 text-white px-3 py-2 rounded-lg text-sm z-50';
+                speakingIndicator.innerHTML = '🔊 Speaking...';
+                document.body.appendChild(speakingIndicator);
+            };
+            
+            utter.onend = () => {
+                console.log('🔊 TTS ended');
+                // Remove visual indicator
+                const indicator = document.getElementById('speaking-indicator');
+                if (indicator) {
+                    indicator.remove();
+                }
+            };
+            
+            utter.onerror = (event) => {
+                console.error('🔊 TTS error:', event);
+                // Remove visual indicator on error
+                const indicator = document.getElementById('speaking-indicator');
+                if (indicator) {
+                    indicator.remove();
+                }
+            };
+            
+            // Try to speak
+            try {
+                synth.speak(utter);
+                console.log('🔊 TTS request sent to browser');
+            } catch (error) {
+                console.error('🔊 TTS speak error:', error);
+            }
+        }
+        
+        // TTS initialization with user interaction
+        let ttsInitialized = false;
+        
+        function initializeTTS() {
+            if (ttsInitialized) return;
+            
+            // Try to speak a silent utterance to initialize TTS
+            if (window.speechSynthesis) {
+                const synth = window.speechSynthesis;
+                const silentUtter = new SpeechSynthesisUtterance('');
+                silentUtter.volume = 0;
+                silentUtter.onend = () => {
+                    console.log('🔊 TTS initialized successfully');
+                    ttsInitialized = true;
+                };
+                silentUtter.onerror = () => {
+                    console.log('🔊 TTS initialization failed');
+                };
+                synth.speak(silentUtter);
+            }
+        }
+        
+        // Speech-to-Text
+        let recognition;
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+        }
+        
+        document.getElementById('micBtn').onclick = function() {
+            if (!recognition) {
+                alert('Speech recognition not supported in this browser.');
+                return;
+            }
+            recognition.start();
+        };
+        
+        if (recognition) {
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('chatInput').value = transcript;
+            };
+        }
+        
+        // Chat logic
+        async function sendMessage(message) {
+            const chatWindow = document.getElementById('chatWindow');
+            const errorDiv = document.getElementById('errorMessage');
+            
+            // Add user message to chat
+            chatWindow.innerHTML += `
+                <div class='flex justify-end mb-4'>
+                    <div class='bg-blue-600 text-white px-4 py-2 rounded-lg max-w-xs lg:max-w-md'>
+                        <p class='text-sm'>${message}</p>
+                    </div>
+                </div>
+            `;
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            
+            // Show loading indicator
+            chatWindow.innerHTML += `
+                <div class='flex justify-start mb-4'>
+                    <div class='bg-gray-200 text-gray-700 px-4 py-2 rounded-lg max-w-xs lg:max-w-md'>
+                        <div class='flex items-center'>
+                            <div class='animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2'></div>
+                            <span class='text-sm'>AI is thinking...</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            
+            try {
+                const token = getAuthToken();
+                const headers = { 
+                    'Content-Type': 'application/json'
+                };
+                
+                // Add authentication header only if token exists
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+                
+                // Call Gemini API via backend
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({ message: message })
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        throw new Error('Please log in again. Your session may have expired.');
+                    } else {
+                        throw new Error(`Server error: ${response.status}`);
+                    }
+                }
+                
+                const data = await response.json();
+                
+                // Remove loading indicator
+                chatWindow.innerHTML = chatWindow.innerHTML.replace(
+                    /<div class='flex justify-start mb-4'>[\s\S]*?AI is thinking\.\.\.<\/span><\/div><\/div><\/div>/,
+                    ''
+                );
+                
+                const reply = data.reply || 'Sorry, I could not understand.';
+                const mode = data.mode || 'general';
+                
+                // Create mode indicator
+                let modeIndicator = '';
+                if (mode === 'context') {
+                    modeIndicator = '<span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-medium ml-2">📚 Using Document Context</span>';
+                } else if (mode === 'general') {
+                    modeIndicator = '<span class="bg-gray-100 text-gray-800 text-xs px-2 py-1 rounded-full font-medium ml-2">🌐 General Knowledge</span>';
+                }
+                
+                // Generate unique ID for this message
+                const messageId = Date.now().toString();
+                
+                chatWindow.innerHTML += `
+                    <div class='flex justify-start mb-4' id="message-${messageId}">
+                        <div class='bg-white border border-gray-200 text-gray-800 px-4 py-2 rounded-lg max-w-xs lg:max-w-md shadow-sm'>
+                            <div class='flex items-center justify-between mb-2'>
+                                <div class='flex items-center'>
+                                    <span class='text-xs text-gray-500'>AI Assistant</span>
+                                    ${modeIndicator}
+                                </div>
+                                <button onclick="starMessage('${messageId}', '${escapeHtml(message)}', '${escapeHtml(reply)}', '${escapeHtml(mode)}')" 
+                                        class='text-gray-400 hover:text-yellow-500 transition-colors ml-2'
+                                        title='Star this response'>
+                                    <i class='far fa-star'></i>
+                                </button>
+                            </div>
+                            <p class='text-sm'>${reply}</p>
+                        </div>
+                    </div>
+                `;
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+                
+                // Hide any previous error messages
+                errorDiv.classList.add('hidden');
+                
+                // Optional: speak the reply
+                const ttsToggle = document.getElementById('ttsToggle');
+                if (ttsToggle && ttsToggle.checked) {
+                    speak(reply);
+                }
+                
+            } catch (error) {
+                console.error('Chat error:', error);
+                
+                // Remove loading indicator
+                chatWindow.innerHTML = chatWindow.innerHTML.replace(
+                    /<div class='flex justify-start mb-4'>[\s\S]*?AI is thinking\.\.\.<\/span><\/div><\/div><\/div>/,
+                    ''
+                );
+                
+                // Show error message
+                errorDiv.textContent = error.message;
+                errorDiv.classList.remove('hidden');
+                
+                chatWindow.innerHTML += `
+                    <div class='flex justify-start mb-4'>
+                        <div class='bg-red-100 border border-red-200 text-red-700 px-4 py-2 rounded-lg max-w-xs lg:max-w-md'>
+                            <p class='text-sm'><i class='fas fa-exclamation-triangle mr-1'></i>Error: ${error.message}</p>
+                        </div>
+                    </div>
+                `;
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+        }
+        
+        document.getElementById('chatForm').onsubmit = function(e) {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (message) {
+                // Initialize TTS on first user interaction
+                initializeTTS();
+                sendMessage(message);
+                input.value = '';
+            }
+        };
+        
+        // Load uploaded files for context
+        async function loadUploadedFiles() {
+            try {
+                const response = await fetch('/test-files');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.files && data.files.length > 0) {
+                        displayFileContext(data.files);
+                    }
+                }
+            } catch (error) {
+                console.log('No uploaded files found or error loading files');
+            }
+        }
+        
+        // Display file context
+        function displayFileContext(files) {
+            const fileContext = document.getElementById('fileContext');
+            const fileList = document.getElementById('fileList');
+            
+            fileContext.classList.remove('hidden');
+            
+            if (files.length === 0) {
+                fileList.innerHTML = `
+                    <div class='text-center py-2'>
+                        <p class='text-sm text-blue-600 mb-2'>No documents uploaded yet</p>
+                        <a href='/upload' class='text-xs text-blue-600 hover:text-blue-800 underline'>Upload a document</a>
+                    </div>
+                `;
+            } else {
+                const fileItems = files.map(file => {
+                    const date = new Date(file.uploaded_at * 1000).toLocaleString();
+                    return `<div class='mb-2 p-2 bg-blue-100 rounded'><i class='fas fa-file mr-2'></i>${file.filename} <span class='text-xs text-blue-600'>(${date})</span></div>`;
+                }).join('');
+                
+                fileList.innerHTML = fileItems;
+            }
+        }
+        
+        // Clear files button handler
+        async function clearFiles() {
+            if (confirm('Are you sure you want to clear all uploaded files? This will remove them from chat context.')) {
+                try {
+                    const response = await fetch('/test-files', {
+                        method: 'DELETE'
+                    });
+                    if (response.ok) {
+                        const fileContext = document.getElementById('fileContext');
+                        const fileList = document.getElementById('fileList');
+                        fileList.innerHTML = '';
+                        fileContext.classList.add('hidden');
+                        
+                        // Add a message to chat
+                        const chatWindow = document.getElementById('chatWindow');
+                        chatWindow.innerHTML += `
+                            <div class='flex justify-start mb-4'>
+                                <div class='bg-gray-100 border border-gray-200 text-gray-600 px-4 py-2 rounded-lg max-w-xs lg:max-w-md'>
+                                    <p class='text-sm'><i class='fas fa-info-circle mr-1'></i>All uploaded files have been cleared.</p>
+                                </div>
+                            </div>
+                        `;
+                        chatWindow.scrollTop = chatWindow.scrollHeight;
+                    }
+                } catch (error) {
+                    console.error('Error clearing files:', error);
+                }
+            }
+        }
+        
+        // Sidebar toggle functionality
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const openSidebarBtn = document.getElementById('openSidebar');
+        const closeSidebarBtn = document.getElementById('closeSidebar');
+
+        function openSidebar() {
+            sidebar.classList.remove('-translate-x-full');
+            sidebarOverlay.classList.remove('hidden');
+        }
+
+        function closeSidebar() {
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        }
+
+        openSidebarBtn.addEventListener('click', openSidebar);
+        closeSidebarBtn.addEventListener('click', closeSidebar);
+        sidebarOverlay.addEventListener('click', closeSidebar);
+
+        // Close sidebar on window resize
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                sidebarOverlay.classList.add('hidden');
+            }
+        });
+        
+        // Check test mode warnings flag
+        async function checkTestModeWarnings() {
+            try {
+                const response = await fetch('/api/test-mode-config');
+                if (response.ok) {
+                    const config = await response.json();
+                    const testModeBadge = document.getElementById('testModeBadge');
+                    const testModeActive = document.getElementById('testModeActive');
+                    
+                    if (testModeBadge) {
+                        testModeBadge.style.display = config.show_warnings ? 'inline-block' : 'none';
+                    }
+                    if (testModeActive) {
+                        testModeActive.style.display = config.show_warnings ? 'flex' : 'none';
+                    }
+                }
+            } catch (error) {
+                console.log('Could not check test mode config');
+            }
+        }
+        
+        // TTS Controls
+        document.addEventListener('DOMContentLoaded', function() {
+            // Test TTS button
+            const testTtsBtn = document.getElementById('testTtsBtn');
+            if (testTtsBtn) {
+                testTtsBtn.addEventListener('click', function() {
+                    const ttsStatus = document.getElementById('ttsStatus');
+                    ttsStatus.textContent = 'TTS: Testing...';
+                    
+                    // Initialize TTS first
+                    initializeTTS();
+                    
+                    // Run TTS diagnostics
+                    runTtsDiagnostics();
+                    
+                    // Try to speak
+                    speak('This is a test of the text to speech system. If you can hear this, TTS is working correctly.');
+                });
+            }
+            
+            // TTS Toggle
+            const ttsToggle = document.getElementById('ttsToggle');
+            if (ttsToggle) {
+                ttsToggle.addEventListener('change', function() {
+                    const ttsStatus = document.getElementById('ttsStatus');
+                    ttsStatus.textContent = this.checked ? 'TTS: Auto-speak enabled' : 'TTS: Auto-speak disabled';
+                });
+            }
+            
+            // Audio test button
+            const testAudioBtn = document.getElementById('testAudioBtn');
+            if (testAudioBtn) {
+                testAudioBtn.addEventListener('click', function() {
+                    console.log('🔊 Testing basic audio...');
+                    
+                    // Create a simple audio context test
+                    try {
+                        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        oscillator.frequency.setValueAtTime(440, audioContext.currentTime); // A4 note
+                        gainNode.gain.setValueAtTime(0.1, audioContext.currentTime); // Low volume
+                        
+                        oscillator.start(audioContext.currentTime);
+                        oscillator.stop(audioContext.currentTime + 0.5); // Play for 0.5 seconds
+                        
+                        console.log('✅ Basic audio test completed');
+                        updateTtsStatus('TTS: Audio test completed');
+                    } catch (error) {
+                        console.error('❌ Audio test failed:', error);
+                        updateTtsStatus('TTS: Audio test failed');
+                    }
+                });
+            }
+            
+            // Run initial diagnostics
+            runTtsDiagnostics();
+        });
+        
+        // TTS Diagnostics
+        function runTtsDiagnostics() {
+            console.log('🔍 Running TTS Diagnostics...');
+            
+            // Check if speech synthesis is available
+            if (!window.speechSynthesis) {
+                console.error('❌ Speech synthesis not supported in this browser');
+                updateTtsStatus('TTS: Not supported');
+                return false;
+            }
+            
+            console.log('✅ Speech synthesis is available');
+            
+            // Check if speech synthesis is enabled
+            const synth = window.speechSynthesis;
+            console.log('🔍 Speech synthesis state:', {
+                speaking: synth.speaking,
+                pending: synth.pending,
+                paused: synth.paused
+            });
+            
+            // Check available voices
+            const voices = synth.getVoices();
+            console.log('🔍 Available voices:', voices.length);
+            if (voices.length > 0) {
+                console.log('🔍 First few voices:', voices.slice(0, 3).map(v => v.name));
+            }
+            
+            // Check if we can create an utterance
+            try {
+                const testUtter = new SpeechSynthesisUtterance('test');
+                console.log('✅ Can create utterance');
+                
+                // Check utterance properties
+                console.log('🔍 Utterance properties:', {
+                    text: testUtter.text,
+                    rate: testUtter.rate,
+                    pitch: testUtter.pitch,
+                    volume: testUtter.volume
+                });
+                
+                updateTtsStatus('TTS: Ready');
+                return true;
+            } catch (error) {
+                console.error('❌ Cannot create utterance:', error);
+                updateTtsStatus('TTS: Error creating utterance');
+                return false;
+            }
+        }
+        
+        function updateTtsStatus(message) {
+            const ttsStatus = document.getElementById('ttsStatus');
+            if (ttsStatus) {
+                ttsStatus.textContent = message;
+            }
+        }
+        
+        // Check authentication when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuth();
+            loadUploadedFiles();
+            showWelcomeMessage();
+            checkTestModeWarnings();
+        });
+        
+        // Show welcome message
+        function showWelcomeMessage() {
+            const chatWindow = document.getElementById('chatWindow');
+            chatWindow.innerHTML = `
+                <div class='flex justify-start mb-4'>
+                    <div class='bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg max-w-xs lg:max-w-md'>
+                        <div class='flex items-center mb-2'>
+                            <i class='fas fa-info-circle mr-2'></i>
+                            <span class='text-sm font-medium'>Welcome to AI Chat!</span>
+                        </div>
+                        <p class='text-sm'>
+                            I can help you in two ways:
+                            <br>• <strong>📚 Document Context:</strong> Ask questions about your uploaded files
+                            <br>• <strong>🌐 General Knowledge:</strong> Ask me anything else!
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Star message functionality
+        async function starMessage(messageId, userMessage, aiResponse, mode) {
+            console.log('⭐ Star message called:', { messageId, userMessage: userMessage.substring(0, 30) + '...', mode });
+            try {
+                const token = getAuthToken();
+                const headers = { 
+                    'Content-Type': 'application/json'
+                };
+                
+                // Add authentication header only if token exists
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+                
+                console.log('⭐ Sending star request to backend...');
+                const response = await fetch('/star-message', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({
+                        message: userMessage,
+                        ai_response: aiResponse,
+                        context: mode === 'context' ? 'Document context used' : 'General knowledge'
+                    })
+                });
+                
+                console.log('⭐ Backend response status:', response.status);
+                console.log('⭐ Backend response headers:', response.headers);
+                
+                if (response.ok) {
+                    const responseData = await response.json();
+                    console.log('⭐ Backend response data:', responseData);
+                    
+                    console.log('⭐ Star successful, updating UI...');
+                    // Change star icon to filled and disable button
+                    const starButton = document.querySelector(`#message-${messageId} .fa-star`);
+                    if (starButton) {
+                        const starButtonParent = starButton.parentElement;
+                        
+                        starButton.classList.remove('far');
+                        starButton.classList.add('fas', 'text-yellow-500');
+                        starButtonParent.onclick = null;
+                        starButtonParent.title = 'Message starred!';
+                        
+                        console.log('⭐ Star button updated successfully');
+                    } else {
+                        console.error('⭐ Could not find star button element');
+                    }
+                    
+                    // Show success message
+                    showMessage('Message starred successfully!', 'success');
+                } else {
+                    const errorData = await response.json().catch(() => ({}));
+                    console.error('⭐ Star failed:', errorData);
+                    showMessage(`Failed to star message: ${errorData.detail || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                console.error('⭐ Error starring message:', error);
+                showMessage('Error starring message. Please try again.', 'error');
+            }
+        }
+        
+        // Utility function to escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Show message function
+        function showMessage(message, type = 'info') {
+            const errorDiv = document.getElementById('errorMessage');
+            if (errorDiv) {
+                errorDiv.textContent = message;
+                errorDiv.className = `text-sm px-4 py-2 rounded-lg mb-4 ${
+                    type === 'success' ? 'bg-green-100 text-green-700 border border-green-200' :
+                    type === 'error' ? 'bg-red-100 text-red-700 border border-red-200' :
+                    'bg-blue-100 text-blue-700 border border-blue-200'
+                }`;
+                errorDiv.classList.remove('hidden');
+                
+                // Auto-hide after 5 seconds
+                setTimeout(() => {
+                    errorDiv.classList.add('hidden');
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>

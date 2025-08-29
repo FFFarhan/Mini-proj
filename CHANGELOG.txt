@@ -1,0 +1,9 @@
+CHANGELOG - August 29, 2025
+
+1. Updated UploadedFile model to store actual file content (added 'content' field).
+2. Removed duplicate/incomplete /dashboard/upload endpoint.
+3. Fixed upload logic to save real notes in UploadedFile and use them for chatbot context.
+4. Chatbot now uses actual uploaded notes (text content) for context, not file_url.
+5. Added error handling: upload will fail if no flashcards are generated.
+6. Dashboard and study set creation now only succeed if flashcards are created.
+7. All changes are documented here for rollback if needed.

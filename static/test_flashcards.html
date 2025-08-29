@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards - TalktoYourNotes</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50">
+    <!-- Sidebar -->
+    <div class="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out" id="sidebar">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-2 rounded-lg">
+                    <i class="fas fa-graduation-cap text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900">TalktoYourNotes</h1>
+                    <span id="testModeBadge" class="bg-yellow-500 text-yellow-900 px-2 py-1 rounded text-xs font-semibold">TEST MODE</span>
+                </div>
+            </div>
+            <button id="closeSidebar" class="lg:hidden text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <nav class="mt-6">
+            <div class="px-4 mb-4">
+                <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">Navigation</p>
+            </div>
+            
+            <a href="/" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-home w-5 h-5 mr-3"></i>
+                <span class="font-medium">Dashboard</span>
+            </a>
+            
+            <a href="/upload" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-upload w-5 h-5 mr-3"></i>
+                <span class="font-medium">Upload Documents</span>
+            </a>
+            
+            <a href="/chat" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-comments w-5 h-5 mr-3"></i>
+                <span class="font-medium">AI Chat Assistant</span>
+            </a>
+            
+            <a href="/test-flashcards" class="flex items-center px-6 py-3 bg-blue-50 text-blue-600 border-r-2 border-blue-600">
+                <i class="fas fa-layer-group w-5 h-5 mr-3"></i>
+                <span class="font-medium">View Flashcards</span>
+            </a>
+            
+            <a href="/quiz" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-question-circle w-5 h-5 mr-3"></i>
+                <span class="font-medium">Take Quiz</span>
+            </a>
+            
+            <a href="/starred" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-star w-5 h-5 mr-3"></i>
+                <span class="font-medium">Starred Messages</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Mobile sidebar overlay -->
+    <div class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden hidden" id="sidebarOverlay"></div>
+
+    <!-- Main content -->
+    <div class="lg:ml-64 min-h-screen">
+        <!-- Top navigation -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center">
+                    <button id="openSidebar" class="lg:hidden text-gray-500 hover:text-gray-700 mr-4">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h2 class="text-2xl font-bold text-gray-900">Generated Flashcards</h2>
+                </div>
+                <div class="flex items-center space-x-4">
+                </div>
+            </div>
+        </header>
+
+        <!-- Main content area -->
+        <main class="p-6">
+            <div class="max-w-6xl mx-auto">
+                <!-- Header with Actions -->
+                <div class="flex items-center justify-between mb-6">
+                    <h1 class="text-3xl font-bold text-gray-900">📚 Flashcards</h1>
+                    <div class="flex items-center space-x-3">
+                        <button id="clearFlashcardsBtn" onclick="clearFlashcards()" class="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors duration-200">
+                            <i class="fas fa-trash mr-2"></i>
+                            Clear All
+                        </button>
+                        <a href="/upload" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors duration-200">
+                            <i class="fas fa-upload mr-2"></i>
+                            Upload Document
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Test Mode Notice -->
+                <div id="testModeNotice" class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6">
+                    <div class="flex items-start">
+                        <i class="fas fa-info-circle text-yellow-600 mt-1 mr-3"></i>
+                        <div>
+                            <p class="text-sm text-yellow-800 font-medium mb-1">Test Mode Notice</p>
+                            <p class="text-sm text-yellow-700">
+                                Flashcards are now stored in memory and persist across page navigation. Upload documents to generate flashcards that will stay available until you clear them.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Flashcards Container -->
+                <div id="flashcardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Flashcards will be displayed here -->
+                </div>
+                
+                <!-- No Flashcards Message -->
+                <div id="noFlashcards" class="text-center py-12 hidden">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8 max-w-md mx-auto">
+                        <div class="bg-gray-100 p-4 rounded-full w-fit mx-auto mb-4">
+                            <i class="fas fa-layer-group text-gray-400 text-3xl"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 mb-2">No Flashcards Yet</h3>
+                        <p class="text-gray-600 mb-6">Upload a document to generate your first set of AI-powered flashcards.</p>
+                        <p class="text-sm text-gray-500">Use the Upload Document button above to get started.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Function to display flashcards
+        function displayFlashcards(flashcards) {
+            const container = document.getElementById('flashcardsContainer');
+            const noFlashcards = document.getElementById('noFlashcards');
+            
+            if (!flashcards || flashcards.length === 0) {
+                container.innerHTML = '';
+                noFlashcards.classList.remove('hidden');
+                return;
+            }
+            
+            noFlashcards.classList.add('hidden');
+            container.innerHTML = '';
+            
+            flashcards.forEach((card, index) => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200';
+                cardElement.innerHTML = `
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Card ${index + 1}</h3>
+                        <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-medium">AI Generated</span>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                            <div class="flex items-center mb-2">
+                                <i class="fas fa-question-circle text-blue-600 mr-2"></i>
+                                <p class="text-sm font-medium text-blue-800">Question</p>
+                            </div>
+                            <p class="text-gray-800">${card.front}</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                            <div class="flex items-center mb-2">
+                                <i class="fas fa-lightbulb text-green-600 mr-2"></i>
+                                <p class="text-sm font-medium text-green-800">Answer</p>
+                            </div>
+                            <p class="text-gray-800">${card.back}</p>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(cardElement);
+            });
+        }
+        
+        // Load flashcards from backend or localStorage
+        async function loadFlashcards() {
+            console.log('🔍 Loading flashcards...');
+            try {
+                // First try to load from backend
+                console.log('📡 Fetching from backend...');
+                const response = await fetch('/api/test-flashcards');
+                console.log('📡 Backend response status:', response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('📡 Backend data:', data);
+                    
+                    if (data.study_sets && data.study_sets.length > 0) {
+                        console.log('✅ Found study sets in backend, displaying...');
+                        displayStudySets(data.study_sets);
+                        return;
+                    } else {
+                        console.log('⚠️ No study sets in backend data');
+                    }
+                } else {
+                    console.log('❌ Backend request failed:', response.status);
+                }
+                
+                // Fallback to localStorage if no backend data
+                console.log('🔄 Falling back to localStorage...');
+                const savedFlashcards = localStorage.getItem('temp_flashcards');
+                if (savedFlashcards) {
+                    try {
+                        const flashcards = JSON.parse(savedFlashcards);
+                        console.log('💾 Found flashcards in localStorage:', flashcards.length);
+                        displayFlashcards(flashcards);
+                        // Clear after displaying
+                        localStorage.removeItem('temp_flashcards');
+                    } catch (e) {
+                        console.error('Error loading flashcards:', e);
+                    }
+                } else {
+                    console.log('💾 No flashcards in localStorage');
+                }
+            } catch (error) {
+                console.error('❌ Error loading flashcards from backend:', error);
+                // Fallback to localStorage
+                const savedFlashcards = localStorage.getItem('temp_flashcards');
+                if (savedFlashcards) {
+                    try {
+                        const flashcards = JSON.parse(savedFlashcards);
+                        displayFlashcards(flashcards);
+                        localStorage.removeItem('temp_flashcards');
+                    } catch (e) {
+                        console.error('Error loading flashcards:', e);
+                    }
+                }
+            }
+        }
+        
+        // Display study sets with their flashcards
+        function displayStudySets(studySets) {
+            const container = document.getElementById('flashcardsContainer');
+            const noFlashcards = document.getElementById('noFlashcards');
+            
+            if (!studySets || studySets.length === 0) {
+                container.innerHTML = '';
+                noFlashcards.classList.remove('hidden');
+                return;
+            }
+            
+            noFlashcards.classList.add('hidden');
+            container.innerHTML = '';
+            
+            studySets.forEach((studySet, setIndex) => {
+                // Create study set header
+                const studySetHeader = document.createElement('div');
+                studySetHeader.className = 'col-span-full bg-gray-50 rounded-lg p-4 mb-4';
+                studySetHeader.innerHTML = `
+                    <h3 class="text-xl font-semibold text-gray-900 mb-2">${studySet.title}</h3>
+                    <p class="text-gray-600 text-sm mb-2">${studySet.description}</p>
+                    <p class="text-gray-500 text-xs">Created: ${new Date(studySet.created_at * 1000).toLocaleString()}</p>
+                `;
+                container.appendChild(studySetHeader);
+                
+                // Display flashcards in grid layout
+                studySet.flashcards.forEach((card, cardIndex) => {
+                    const cardElement = document.createElement('div');
+                    cardElement.className = 'bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200';
+                    cardElement.innerHTML = `
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 class="text-lg font-semibold text-gray-900">Card ${cardIndex + 1}</h4>
+                            <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-medium">AI Generated</span>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                <div class="flex items-center mb-2">
+                                    <i class="fas fa-question-circle text-blue-600 mr-2"></i>
+                                    <p class="text-sm font-medium text-blue-800">Question</p>
+                                </div>
+                                <p class="text-gray-800">${card.front}</p>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                                <div class="flex items-center mb-2">
+                                    <i class="fas fa-lightbulb text-green-600 mr-2"></i>
+                                    <p class="text-sm font-medium text-green-800">Answer</p>
+                                </div>
+                                <p class="text-gray-800">${card.back}</p>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(cardElement);
+                });
+            });
+        }
+        
+        // Sidebar toggle functionality
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const openSidebarBtn = document.getElementById('openSidebar');
+        const closeSidebarBtn = document.getElementById('closeSidebar');
+
+        function openSidebar() {
+            sidebar.classList.remove('-translate-x-full');
+            sidebarOverlay.classList.remove('hidden');
+        }
+
+        function closeSidebar() {
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        }
+
+        openSidebarBtn.addEventListener('click', openSidebar);
+        closeSidebarBtn.addEventListener('click', closeSidebar);
+        sidebarOverlay.addEventListener('click', closeSidebar);
+
+        // Close sidebar on window resize
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                sidebarOverlay.classList.add('hidden');
+            }
+        });
+        
+        // Clear all flashcards
+        async function clearFlashcards() {
+            if (confirm('Are you sure you want to clear all flashcards? This action cannot be undone.')) {
+                try {
+                    const response = await fetch('/api/test-flashcards', {
+                        method: 'DELETE'
+                    });
+                    if (response.ok) {
+                        // Reload the page to show empty state
+                        window.location.reload();
+                    } else {
+                        alert('Failed to clear flashcards. Please try again.');
+                    }
+                } catch (error) {
+                    console.error('Error clearing flashcards:', error);
+                    alert('Error clearing flashcards. Please try again.');
+                }
+            }
+        }
+        
+        // Check test mode warnings flag
+        async function checkTestModeWarnings() {
+            try {
+                const response = await fetch('/api/test-mode-config');
+                if (response.ok) {
+                    const config = await response.json();
+                    const testModeNotice = document.getElementById('testModeNotice');
+                    const testModeActive = document.getElementById('testModeActive');
+                    const testModeBadge = document.getElementById('testModeBadge');
+                    
+                    if (testModeNotice) {
+                        testModeNotice.style.display = config.show_warnings ? 'block' : 'none';
+                    }
+                    if (testModeActive) {
+                        testModeActive.style.display = config.show_warnings ? 'flex' : 'none';
+                    }
+                    if (testModeBadge) {
+                        testModeBadge.style.display = config.show_warnings ? 'inline-block' : 'none';
+                    }
+                }
+            } catch (error) {
+                console.log('Could not check test mode config');
+            }
+        }
+        
+        // Load flashcards when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFlashcards();
+            checkTestModeWarnings();
+        });
+    </script>
+</body>
+</html> 

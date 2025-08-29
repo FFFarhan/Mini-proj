@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalktoYourNotes - Test Mode</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50">
+    <!-- Sidebar -->
+    <div class="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out" id="sidebar">
+        <div class="flex items-center justify-between p-6 border-b border-gray-200">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-2 rounded-lg">
+                    <i class="fas fa-graduation-cap text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-900">TalktoYourNotes</h1>
+                    <span id="testModeBadge" class="bg-yellow-500 text-yellow-900 px-2 py-1 rounded text-xs font-semibold">TEST MODE</span>
+                </div>
+            </div>
+            <button id="closeSidebar" class="lg:hidden text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <nav class="mt-6">
+            <div class="px-4 mb-4">
+                <p class="text-xs text-gray-500 uppercase tracking-wider font-semibold">Features</p>
+            </div>
+            
+            <a href="/upload" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-upload w-5 h-5 mr-3"></i>
+                <span class="font-medium">Upload Documents</span>
+            </a>
+            
+            <a href="/chat" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-comments w-5 h-5 mr-3"></i>
+                <span class="font-medium">AI Chat Assistant</span>
+            </a>
+            
+            <a href="/test-flashcards" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-layer-group w-5 h-5 mr-3"></i>
+                <span class="font-medium">View Flashcards</span>
+            </a>
+            
+            <a href="/quiz" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-question-circle w-5 h-5 mr-3"></i>
+                <span class="font-medium">Take Quiz</span>
+            </a>
+            
+            <a href="/starred" class="flex items-center px-6 py-3 text-gray-700 hover:bg-blue-50 hover:text-blue-600 transition-colors duration-200">
+                <i class="fas fa-star w-5 h-5 mr-3"></i>
+                <span class="font-medium">Starred Messages</span>
+            </a>
+            
+          
+            
+            <div id="testModeInfo" class="px-6 py-3">
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                    <p class="text-xs text-yellow-800">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        <strong>Test Mode:</strong> Database disabled. Data not saved.
+                    </p>
+                </div>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Mobile sidebar overlay -->
+    <div class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden hidden" id="sidebarOverlay"></div>
+
+    <!-- Main content -->
+    <div class="lg:ml-64 min-h-screen">
+        <!-- Top navigation -->
+        <header class="bg-white shadow-sm border-b border-gray-200">
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center">
+                    <button id="openSidebar" class="lg:hidden text-gray-500 hover:text-gray-700 mr-4">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h2 class="text-2xl font-bold text-gray-900">Dashboard</h2>
+                </div>
+                <div class="flex items-center space-x-4">
+                </div>
+            </div>
+        </header>
+
+        <!-- Main content area -->
+        <main class="p-6">
+            <!-- Hero section -->
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-8 text-white mb-8">
+                <div class="max-w-4xl mx-auto text-center">
+                    <h1 class="text-4xl md:text-5xl font-bold mb-6">
+                        Master Any Subject with <span class="text-yellow-300">AI-Powered</span> Study Tools
+                    </h1>
+                    <p class="text-xl text-blue-100 mb-8 max-w-3xl mx-auto">
+                        Transform your learning with intelligent flashcards, adaptive quizzes, and personalized study plans. 
+                        Upload any document and let AI create the perfect study materials for you.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <a href="/upload" class="bg-white text-blue-600 hover:bg-gray-100 px-8 py-3 rounded-lg text-lg font-semibold transition-colors duration-200">
+                            <i class="fas fa-upload mr-2"></i>
+                            Upload & Generate Flashcards
+                        </a>
+                        <a href="/chat" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-lg text-lg font-semibold transition-colors duration-200">
+                            <i class="fas fa-comments mr-2"></i>
+                            Chat with AI
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
+                    <div class="bg-blue-100 p-3 rounded-lg w-fit mb-4">
+                        <i class="fas fa-upload text-blue-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">Upload Documents</h3>
+                    <p class="text-gray-600 mb-4">Upload PDFs or text files and let AI generate intelligent flashcards automatically.</p>
+                    <a href="/upload" class="inline-flex items-center text-blue-600 hover:text-blue-700 font-semibold">
+                        Try Upload <i class="fas fa-arrow-right ml-2"></i>
+                    </a>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
+                    <div class="bg-indigo-100 p-3 rounded-lg w-fit mb-4">
+                        <i class="fas fa-comments text-indigo-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">AI Chat Assistant</h3>
+                    <p class="text-gray-600 mb-4">Ask questions about any topic and get intelligent, helpful responses from our AI.</p>
+                    <a href="/chat" class="inline-flex items-center text-indigo-600 hover:text-indigo-700 font-semibold">
+                        Start Chatting <i class="fas fa-arrow-right ml-2"></i>
+                    </a>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
+                    <div class="bg-green-100 p-3 rounded-lg w-fit mb-4">
+                        <i class="fas fa-layer-group text-green-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">View Flashcards</h3>
+                    <p class="text-gray-600 mb-4">See all the flashcards generated from your uploaded documents in a beautiful interface.</p>
+                    <a href="/test-flashcards" class="inline-flex items-center text-green-600 hover:text-green-700 font-semibold">
+                        View Cards <i class="fas fa-arrow-right ml-2"></i>
+                    </a>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
+                    <div class="bg-purple-100 p-3 rounded-lg w-fit mb-4">
+                        <i class="fas fa-question-circle text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">Take AI Quiz</h3>
+                    <p class="text-gray-600 mb-4">Test your knowledge with AI-generated multiple-choice questions based on your documents.</p>
+                    <a href="/quiz" class="inline-flex items-center text-purple-600 hover:text-purple-700 font-semibold">
+                        Start Quiz <i class="fas fa-arrow-right ml-2"></i>
+                    </a>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow duration-200">
+                    <div class="bg-yellow-100 p-3 rounded-lg w-fit mb-4">
+                        <i class="fas fa-star text-yellow-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">Starred Messages</h3>
+                    <p class="text-gray-600 mb-4">Save your favorite AI responses for quick reference and review later.</p>
+                    <a href="/starred" class="inline-flex items-center text-yellow-600 hover:text-yellow-700 font-semibold">
+                        View Starred <i class="fas fa-arrow-right ml-2"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Quick stats -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Access</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="flex items-center p-4 bg-blue-50 rounded-lg">
+                        <i class="fas fa-file-upload text-blue-600 text-xl mr-3"></i>
+                        <div>
+                            <p class="font-semibold text-gray-900">Upload Files</p>
+                            <p class="text-sm text-gray-600">PDF, TXT, DOC</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center p-4 bg-indigo-50 rounded-lg">
+                        <i class="fas fa-robot text-indigo-600 text-xl mr-3"></i>
+                        <div>
+                            <p class="font-semibold text-gray-900">AI Assistant</p>
+                            <p class="text-sm text-gray-600">24/7 Help</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center p-4 bg-green-50 rounded-lg">
+                        <i class="fas fa-cards-blank text-green-600 text-xl mr-3"></i>
+                        <div>
+                            <p class="font-semibold text-gray-900">Flashcards</p>
+                            <p class="text-sm text-gray-600">Auto-generated</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center p-4 bg-purple-50 rounded-lg">
+                        <i class="fas fa-question-circle text-purple-600 text-xl mr-3"></i>
+                        <div>
+                            <p class="font-semibold text-gray-900">AI Quiz</p>
+                            <p class="text-sm text-gray-600">Test knowledge</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center p-4 bg-yellow-50 rounded-lg">
+                        <i class="fas fa-star text-yellow-600 text-xl mr-3"></i>
+                        <div>
+                            <p class="font-semibold text-gray-900">Starred</p>
+                            <p class="text-sm text-gray-600">Save favorites</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Sidebar toggle functionality
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        const openSidebarBtn = document.getElementById('openSidebar');
+        const closeSidebarBtn = document.getElementById('closeSidebar');
+
+        function openSidebar() {
+            sidebar.classList.remove('-translate-x-full');
+            sidebarOverlay.classList.remove('hidden');
+        }
+
+        function closeSidebar() {
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        }
+
+        openSidebarBtn.addEventListener('click', openSidebar);
+        closeSidebarBtn.addEventListener('click', closeSidebar);
+        sidebarOverlay.addEventListener('click', closeSidebar);
+
+        // Close sidebar on window resize
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                sidebarOverlay.classList.add('hidden');
+            }
+        });
+        
+        // Check test mode warnings flag
+        async function checkTestModeWarnings() {
+            try {
+                const response = await fetch('/api/test-mode-config');
+                if (response.ok) {
+                    const config = await response.json();
+                    const testModeBadge = document.getElementById('testModeBadge');
+                    const testModeActive = document.getElementById('testModeActive');
+                    const testModeInfo = document.getElementById('testModeInfo');
+                    
+                    if (testModeBadge) {
+                        testModeBadge.style.display = config.show_warnings ? 'inline-block' : 'none';
+                    }
+                    if (testModeActive) {
+                        testModeActive.style.display = config.show_warnings ? 'flex' : 'none';
+                    }
+                    if (testModeInfo) {
+                        testModeInfo.style.display = config.show_warnings ? 'block' : 'none';
+                    }
+                }
+            } catch (error) {
+                console.log('Could not check test mode config');
+            }
+        }
+        
+        // Check config when page loads
+        document.addEventListener('DOMContentLoaded', checkTestModeWarnings);
+    </script>
+</body>
+</html> 
