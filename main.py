@@ -4,7 +4,7 @@
 from fastapi import FastAPI, Body, Depends, HTTPException, UploadFile, File, Form, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from database import get_db, engine
@@ -19,6 +19,10 @@ import requests
 import PyPDF2
 import os
 from dotenv import load_dotenv
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import Flow
+from googleapiclient.discovery import build
+from google.auth.transport.requests import Request as GoogleRequest
 
 # Load environment variables
 load_dotenv()
@@ -34,6 +38,8 @@ test_mode_files = {}  # Store uploaded files in memory for test mode
 current_quiz = None  # Store current quiz data for answer comparison
 starred_messages = {}  # Store starred messages in test mode
 test_mode_flashcards = {}  # Store flashcards in memory for test mode
+google_credentials = None  # Store Google OAuth credentials
+# OAuth states will be stored in session instead of global variables
 
 if not SKIP_DATABASE:
     # Create database tables
@@ -46,6 +52,10 @@ if not SKIP_DATABASE:
 app = FastAPI(title="TalktoYourNotes API")
 security = HTTPBearer(auto_error=False)  # Make auth optional for testing
 templates = Jinja2Templates(directory="templates")
+
+# Add SessionMiddleware for Google OAuth
+from starlette.middleware.sessions import SessionMiddleware
+app.add_middleware(SessionMiddleware, secret_key="your-secret-key-here")  # Change this to a secure key in production
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
@@ -645,7 +655,375 @@ async def login(
       
     access_token = create_access_token(data={"sub": str(user.id)})  
     return {"access_token": access_token, "token_type": "bearer", "user": {"id": user.id, "email": user.email}}  
-  
+
+# Helper function to get the correct redirect URI based on environment
+def get_redirect_uri(request: Request) -> str:
+    """Get the appropriate redirect URI based on the current environment"""
+    # Check if we're in a local development environment
+    host = request.headers.get("host", "")
+    if "localhost" in host or "127.0.0.1" in host:
+        return "http://localhost:8000/auth/google/callback"
+    else:
+        # For production, use the actual host from the request
+        scheme = "https" if request.headers.get("x-forwarded-proto") == "https" else request.url.scheme
+        return f"{scheme}://{host}/auth/google/callback"
+
+# Google OAuth endpoints
+@app.get("/auth/google/login")
+async def google_login(request: Request):
+    """Initiate Google OAuth flow"""
+    client_id = os.getenv("GOOGLE_CLIENT_ID")
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+    redirect_uri = get_redirect_uri(request)
+    
+    if not all([client_id, client_secret, redirect_uri]):
+        raise HTTPException(status_code=500, detail="Google API credentials not configured")
+    
+    # Create OAuth flow
+    flow = Flow.from_client_config(
+        {
+            "web": {
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "redirect_uris": [redirect_uri],
+                "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+                "token_uri": "https://oauth2.googleapis.com/token"
+            }
+        },
+        scopes=[
+            "https://www.googleapis.com/auth/drive.readonly",
+            "https://www.googleapis.com/auth/documents.readonly"
+        ],
+        redirect_uri=redirect_uri
+    )
+    
+    authorization_url, state = flow.authorization_url(
+        access_type='offline',
+        include_granted_scopes='true',
+        prompt='consent'
+    )
+    
+    # Store state in session for cloud deployment compatibility
+    request.session['oauth_state'] = {
+        'state': state,
+        'timestamp': time.time(),
+        'used': False
+    }
+    
+    return {"authorization_url": authorization_url}
+
+@app.get("/auth/google/callback")
+async def google_callback(request: Request, code: str, state: str):
+    """Handle Google OAuth callback"""
+    client_id = os.getenv("GOOGLE_CLIENT_ID")
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+    redirect_uri = get_redirect_uri(request)
+    
+    if not all([client_id, client_secret, redirect_uri]):
+        raise HTTPException(status_code=500, detail="Google API credentials not configured")
+    
+    # Verify state using session storage
+    session_oauth = request.session.get('oauth_state')
+    if not session_oauth or session_oauth.get('state') != state or session_oauth.get('used', False):
+        raise HTTPException(status_code=400, detail="Invalid OAuth state")
+    
+    # Check if state is too old (older than 10 minutes)
+    current_time = time.time()
+    if current_time - session_oauth['timestamp'] > 600:
+        raise HTTPException(status_code=400, detail="OAuth state expired")
+    
+    # Mark state as used
+    request.session['oauth_state']['used'] = True
+    
+    # Create OAuth flow
+    flow = Flow.from_client_config(
+        {
+            "web": {
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "redirect_uris": [redirect_uri],
+                "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+                "token_uri": "https://oauth2.googleapis.com/token"
+            }
+        },
+        scopes=[
+            "https://www.googleapis.com/auth/drive.readonly",
+            "https://www.googleapis.com/auth/documents.readonly"
+        ],
+        redirect_uri=redirect_uri
+    )
+    
+    # Exchange code for tokens
+    flow.fetch_token(code=code)
+    credentials = flow.credentials
+    
+    # Store credentials in session for cloud deployment compatibility
+    request.session['google_credentials'] = {
+        'token': credentials.token,
+        'refresh_token': credentials.refresh_token,
+        'token_uri': credentials.token_uri,
+        'client_id': credentials.client_id,
+        'client_secret': credentials.client_secret,
+        'scopes': credentials.scopes
+    }
+    
+    # Redirect to upload page after successful authentication
+    return RedirectResponse(url="/upload", status_code=302)
+
+@app.get("/api/google/docs")
+async def list_google_docs(request: Request):
+    """List user's Google Docs"""
+    google_credentials = request.session.get('google_credentials')
+    
+    if not google_credentials:
+        raise HTTPException(status_code=401, detail="Not authenticated with Google. Please connect your Google Drive first.")
+    
+    try:
+        # Create credentials object
+        creds = Credentials(
+            token=google_credentials['token'],
+            refresh_token=google_credentials['refresh_token'],
+            token_uri=google_credentials['token_uri'],
+            client_id=google_credentials['client_id'],
+            client_secret=google_credentials['client_secret'],
+            scopes=google_credentials['scopes']
+        )
+        
+        # Refresh token if needed
+        if creds.expired and creds.refresh_token:
+            try:
+                creds.refresh(GoogleRequest())
+                # Update stored credentials in session
+                request.session['google_credentials']['token'] = creds.token
+            except Exception as refresh_error:
+                # Clear invalid credentials from session
+                request.session.pop('google_credentials', None)
+                raise HTTPException(status_code=401, detail="Google authentication expired. Please reconnect your Google Drive.")
+        
+        # Build Drive API service
+        drive_service = build('drive', 'v3', credentials=creds)
+        
+        # List Google Docs
+        results = drive_service.files().list(
+            q="mimeType='application/vnd.google-apps.document'",
+            pageSize=20,
+            fields="nextPageToken, files(id, name, modifiedTime, size)",
+            orderBy="modifiedTime desc"
+        ).execute()
+        
+        files = results.get('files', [])
+        
+        return {
+            "docs": [
+                {
+                    "id": file['id'],
+                    "name": file['name'],
+                    "modifiedTime": file['modifiedTime'],
+                    "size": file.get('size', 0)
+                }
+                for file in files
+            ]
+        }
+        
+    except Exception as e:
+        print(f"Google Drive API error: {e}", flush=True)
+        if "access_denied" in str(e).lower() or "invalid_grant" in str(e).lower():
+            # Clear invalid credentials from session
+            request.session.pop('google_credentials', None)
+            raise HTTPException(status_code=401, detail="Google authentication failed. Please reconnect your Google Drive.")
+        raise HTTPException(status_code=500, detail=f"Failed to access Google Drive: {str(e)}")
+
+@app.get("/api/google/docs/{doc_id}")
+async def get_google_doc(doc_id: str, request: Request):
+    """Retrieve content from a Google Doc"""
+    google_credentials = request.session.get('google_credentials')
+    
+    if not google_credentials:
+        raise HTTPException(status_code=401, detail="Not authenticated with Google. Please connect your Google Drive first.")
+    
+    try:
+        # Create credentials object
+        creds = Credentials(
+            token=google_credentials['token'],
+            refresh_token=google_credentials['refresh_token'],
+            token_uri=google_credentials['token_uri'],
+            client_id=google_credentials['client_id'],
+            client_secret=google_credentials['client_secret'],
+            scopes=google_credentials['scopes']
+        )
+        
+        # Refresh token if needed
+        if creds.expired and creds.refresh_token:
+            try:
+                creds.refresh(GoogleRequest())
+                # Update stored credentials in session
+                request.session['google_credentials']['token'] = creds.token
+            except Exception as refresh_error:
+                # Clear invalid credentials from session
+                request.session.pop('google_credentials', None)
+                raise HTTPException(status_code=401, detail="Google authentication expired. Please reconnect your Google Drive.")
+        
+        # Build Docs API service
+        docs_service = build('docs', 'v1', credentials=creds)
+        
+        # Get document content
+        document = docs_service.documents().get(documentId=doc_id).execute()
+        
+        # Convert document to plain text
+        text_content = extract_text_from_google_doc(document)
+        
+        if not text_content.strip():
+            raise HTTPException(status_code=400, detail="The selected Google Doc appears to be empty or contains no extractable text.")
+        
+        return {
+            "id": doc_id,
+            "title": document.get('title', 'Untitled'),
+            "content": text_content
+        }
+        
+    except Exception as e:
+        print(f"Google Docs API error: {e}", flush=True)
+        if "access_denied" in str(e).lower() or "invalid_grant" in str(e).lower():
+            # Clear invalid credentials from session
+            request.session.pop('google_credentials', None)
+            raise HTTPException(status_code=401, detail="Google authentication failed. Please reconnect your Google Drive.")
+        elif "not_found" in str(e).lower() or "404" in str(e):
+            raise HTTPException(status_code=404, detail="Google Doc not found. It may have been deleted or you may not have access to it.")
+        raise HTTPException(status_code=500, detail=f"Failed to retrieve Google Doc content: {str(e)}")
+
+@app.post("/dashboard/upload/google-doc")
+async def upload_google_doc(
+    request: Request,
+    doc_id: str = Form(...),
+    title: str = Form(""),
+    description: str = Form(""),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Process a Google Doc for flashcard generation"""
+    print("=== Google Doc upload endpoint called ===", flush=True)
+    
+    # Get document content
+    doc_response = await get_google_doc(doc_id, request)
+    text_content = doc_response['content']
+    doc_title = doc_response['title']
+    
+    if not text_content.strip():
+        raise HTTPException(status_code=400, detail="No extractable text found in the Google Doc.")
+    
+    # Generate flashcards
+    flashcards_data = generate_flashcards_with_gemini(text_content)
+    if not flashcards_data:
+        # fallback to local NLP if Gemini fails
+        flashcards_data = generate_flashcards_from_text(text_content)
+
+    if not flashcards_data:
+        raise HTTPException(status_code=500, detail="Failed to generate flashcards from the Google Doc.")
+
+    if SKIP_DATABASE:
+        # Store file content in memory for chat access
+        file_id = str(uuid.uuid4())
+        test_mode_files[file_id] = {
+            'filename': f"{doc_title}.gdoc",
+            'content': text_content,
+            'uploaded_at': time.time()
+        }
+        
+        # Store flashcards in memory
+        study_set_id = str(uuid.uuid4())
+        test_mode_flashcards[study_set_id] = {
+            'id': study_set_id,
+            'title': title or doc_title,
+            'description': description or f"Generated from Google Doc: {doc_title}",
+            'flashcards': flashcards_data,
+            'created_at': time.time()
+        }
+        
+        print(f"DEBUG: Stored Google Doc flashcards in memory. Study set ID: {study_set_id}, Flashcards count: {len(flashcards_data)}")
+        
+        # Return flashcards with temp_flashcards for localStorage
+        return {
+            "study_set_id": study_set_id,
+            "flashcards_count": len(flashcards_data),
+            "flashcards": flashcards_data,
+            "message": "Google Doc processed and flashcards generated successfully!",
+            "file_id": file_id,
+            "temp_flashcards": flashcards_data
+        }
+
+    # Create study set (database mode)
+    study_set = StudySet(
+        id=str(uuid.uuid4()),
+        user_id=current_user.id,
+        title=title or doc_title,
+        description=description or f"Generated from Google Doc: {doc_title}",
+        is_public=False
+    )
+    db.add(study_set)
+    db.commit()
+    db.refresh(study_set)
+
+    # Create flashcards
+    for card_data in flashcards_data:
+        flashcard = Flashcard(
+            id=str(uuid.uuid4()),
+            study_set_id=study_set.id,
+            front_text=card_data['front'],
+            back_text=card_data['back']
+        )
+        db.add(flashcard)
+
+    # Record file upload with actual content
+    uploaded_file = UploadedFile(
+        id=str(uuid.uuid4()),
+        user_id=current_user.id,
+        filename=f"{doc_title}.gdoc",
+        file_url=f"google-doc-{doc_id}",
+        file_type="application/vnd.google-apps.document",
+        file_size=len(text_content.encode('utf-8')),
+        processed=True,
+        content=text_content
+    )
+    db.add(uploaded_file)
+
+    db.commit()
+
+    return {"study_set_id": study_set.id, "flashcards_count": len(flashcards_data)}
+
+def extract_text_from_google_doc(document):
+    """Extract plain text from Google Docs JSON structure"""
+    text_content = []
+    
+    def process_element(element):
+        """Recursively process document elements"""
+        if 'paragraph' in element:
+            for paragraph_element in element['paragraph']['elements']:
+                if 'textRun' in paragraph_element:
+                    text = paragraph_element['textRun']['content']
+                    text_content.append(text)
+        elif 'table' in element:
+            # Process table content
+            for row in element['table']['tableRows']:
+                for cell in row['tableCells']:
+                    for cell_element in cell['content']:
+                        process_element(cell_element)
+        # Add other element types as needed (lists, etc.)
+    
+    # Process all document content
+    body = document.get('body', {})
+    for content in body.get('content', []):
+        process_element(content)
+    
+    # Join all text with proper spacing
+    full_text = ''.join(text_content)
+    
+    # Clean up extra whitespace
+    import re
+    full_text = re.sub(r'\n\s*\n', '\n\n', full_text)  # Multiple newlines to double newline
+    full_text = re.sub(r'[ \t]+', ' ', full_text)  # Multiple spaces to single space
+    
+    return full_text.strip()
+
 @app.get("/dashboard")  
 async def dashboard(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):  
     if SKIP_DATABASE:

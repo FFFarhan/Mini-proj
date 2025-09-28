@@ -1,0 +1,4 @@
+runtime: python310 # or python311, etc.
+env: standard
+
+entrypoint: gunicorn -w 1 -k uvicorn.workers.UvicornWorker -b :$PORT run:app
